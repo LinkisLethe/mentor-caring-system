@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Notice{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>Notice</h1>
+    <p class="warning-message">{{ message }}</p>
+  </section>
+  <div class="action-row">
+    {% if current_user %}<a class="button" href="{{ home_url|default(url_for('main.index')) }}">Home</a>{% else %}<a class="button" href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
+  </div>
+{% endblock %}

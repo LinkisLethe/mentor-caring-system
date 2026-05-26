@@ -1,0 +1,43 @@
+<aside class="sidebar">
+  <div class="user-card">
+    <strong>
+      {% if request.endpoint and request.endpoint.startswith('admin.') %}Admin info
+      {% elif request.endpoint and request.endpoint.startswith('faculty_consultant.') %}Faculty consultant info
+      {% elif request.endpoint and request.endpoint.startswith('mentor.') %}Mentor info
+      {% elif request.endpoint and request.endpoint.startswith('student.') %}Student info
+      {% elif request.endpoint and request.endpoint.startswith('coordinator.') %}MCP coordinator info
+      {% elif request.endpoint and request.endpoint.startswith('supporting_staff.') %}Supporting staff info
+      {% elif "admin" in current_roles %}Admin info
+      {% elif "faculty_consultant" in current_roles %}Faculty consultant info
+      {% elif "mentor" in current_roles %}Mentor info
+      {% elif "student" in current_roles %}Student info
+      {% elif "coordinator" in current_roles %}MCP coordinator info
+      {% elif "supporting_staff" in current_roles %}Supporting staff info
+      {% else %}User info{% endif %}
+    </strong>
+    <span>{{ current_user.name }} / {{ current_user.account }}</span>
+  </div>
+
+  {% if current_roles|length > 1 %}
+    <nav class="role-nav" aria-label="Role navigation">
+      {% if "admin" in current_roles %}
+        <a href="{{ url_for('admin.admin_home') }}">Admin homepage</a>
+      {% endif %}
+      {% if "faculty_consultant" in current_roles %}
+        <a href="{{ url_for('faculty_consultant.faculty_consultant_home') }}">Faculty Consultant</a>
+      {% endif %}
+      {% if "mentor" in current_roles %}
+        <a href="{{ url_for('mentor.mentor_home') }}">Mentor</a>
+      {% endif %}
+      {% if "student" in current_roles %}
+        <a href="{{ url_for('student.student_home') }}">Student</a>
+      {% endif %}
+      {% if "coordinator" in current_roles %}
+        <a href="{{ url_for('coordinator.coordinator_home') }}">MCP Coordinator</a>
+      {% endif %}
+      {% if "supporting_staff" in current_roles %}
+        <a href="{{ url_for('supporting_staff.supporting_staff_home') }}">Supporting Staff</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+</aside>

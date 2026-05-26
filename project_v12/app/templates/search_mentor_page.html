@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    {% if back_url %}
+      <div class="action-row">
+        <a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back') }}</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <form class="form-card" method="get" action="{{ form_action or url_for(request.endpoint) }}">
+      <div class="filter-row">
+        <label>
+          Mentor
+          <input type="text"
+                 name="keyword"
+                 placeholder="Type exact mentor name, email account, or group ID"
+                 value="{{ request.args.get('keyword', '') }}">
+          <span class="field-note">Exact match by mentor name, email account, or group ID.</span>
+        </label>
+        <div class="filter-actions">
+          <button type="submit">Search</button>
+        </div>
+      </div>
+    </form>
+
+    {% if show_reference_rows and reference_rows %}
+      <section class="card">
+        <div class="section-title">
+          <div>
+            <h2>{{ reference_title|default('Reference') }}</h2>
+            <p class="mini-note">Click a mentor name to reuse it in the search field.</p>
+          </div>
+        </div>
+        <div class="table-wrap table-wrap-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Mentor ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Current Group</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in reference_rows %}
+                <tr>
+                  <td>{{ row.faculty_member_id }}</td>
+                  <td>
+                    {% if row.reference_url %}
+                      <a href="{{ row.reference_url }}">{{ row.name or '-' }}</a>
+                    {% else %}
+                      {{ row.name or '-' }}
+                    {% endif %}
+                  </td>
+                  <td>{{ row.email or '-' }}</td>
+                  <td>{{ row.group_display or '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  {% if searched %}
+    <section class="card">
+      <h2>Results</h2>
+      {% if rows %}
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th>Mentor ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Office</th>
+              <th>Group ID / Academic Year</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.faculty_member_id }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.email }}</td>
+                <td>{{ row.office }}</td>
+                <td>
+                  {% if row.group_choices %}
+                    <div class="link-stack">
+                      {% for group in row.group_choices %}
+                        <a href="{{ url_for(group_endpoint|default('faculty_consultant.group_members'), group_id=group.id, keyword=request.args.get('keyword', '')) }}">
+                          {{ group.label }}
+                        </a>
+                        <span class="mini-note">{{ group.academic_year or '' }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="warning-message">No records found. Please change the search keywords and try again.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

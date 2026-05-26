@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>My Information</h2>
+    <dl class="info-list">
+      {% for key, label in labels %}
+        <dt>{{ label }}:</dt>
+        <dd>{{ student.get(key) or "" }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="grid">
+    {% for action in actions %}
+      <article class="card">
+        <h2 class="card-action-title">
+          <span>{{ action.label }}</span>
+        </h2>
+        <p class="short-desc">{{ action.description }}</p>
+        <a class="button" href="{{ action.url }}">{{ action.button|default("Open") }}</a>
+      </article>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </section>
+
+  {% if log_search_enabled %}
+    <form class="form-card" method="get">
+      <div class="filter-row">
+        <label>
+          Student ID
+          <input name="student_id" value="{{ student_id|default('', true) }}" placeholder="Example: 9000000091">
+        </label>
+        <div class="filter-actions">
+          <button type="submit">Search</button>
+        </div>
+      </div>
+    </form>
+  {% endif %}
+
+  {% if show_reference_rows and reference_rows %}
+    <section class="card">
+      <div class="section-title">
+        <div>
+          <h2>{{ reference_title|default('Reference') }}</h2>
+          <p class="mini-note">Use the reference list to quickly choose a student whose logs you want to inspect.</p>
+        </div>
+      </div>
+      <div class="table-wrap table-wrap-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Name</th>
+              <th>Major</th>
+              <th>Group</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in reference_rows %}
+              <tr>
+                <td>
+                  {% if row.reference_url %}
+                    <a href="{{ row.reference_url }}">{{ row.student_id }}</a>
+                  {% else %}
+                    {{ row.student_id }}
+                  {% endif %}
+                </td>
+                <td>{{ row.name or '-' }}</td>
+                <td>{{ row.major or '-' }}</td>
+                <td>{{ row.group_code or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if warning_message %}
+    <p class="warning-message">{{ warning_message }}</p>
+  {% elif log_search_enabled and not searched and not show_all_when_not_searched %}
+    <p class="empty">Enter a Student ID to view log information.</p>
+  {% elif logs %}
+    <div class="table-wrap"><table>
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Student ID</th>
+          <th>Login</th>
+          <th>Logout</th>
+          <th>Functions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.log_id }}</td>
+            <td>{{ log.student_id }}</td>
+            <td>{{ log.login_time }}</td>
+            <td>{{ log.logout_time }}</td>
+            <td>
+              {% if log.function_entries %}
+                {% for function_name in log.function_entries %}
+                  <span class="chip">{{ function_name }}</span>
+                {% endfor %}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <p class="empty">No records found.</p>
+  {% endif %}
+{% endblock %}

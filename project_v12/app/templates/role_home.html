@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </section>
+
+  <section class="grid action-grid">
+    {% for action in actions %}
+      <article class="card action-card">
+        <h2 class="card-action-title">
+          <span>{{ action.label }}</span>
+        </h2>
+        <p class="short-desc">{{ action.description }}</p>
+        {% if action.disabled %}
+          <button type="button" disabled>Deferred</button>
+        {% else %}
+          <a class="button" href="{{ action.url }}">{{ action.button|default("Open") }}</a>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Allocation Import{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>Students and Mentors Allocation Import</h1>
+    <p>Upload Appendix B Excel for your faculty.</p>
+  </section>
+
+  <form class="form-card" method="post" enctype="multipart/form-data">
+    <div class="form-grid">
+      <label>
+        Academic year
+        <input id="academic_year" name="academic_year" value="{{ default_academic_year }}" required>
+      </label>
+      <label>
+        Excel file
+        <input id="file" name="file" type="file" accept=".xlsx" required>
+      </label>
+    </div>
+    <p class="muted">Expected columns: Student ID, Student Name, Major, Status, Group ID, Mentor, Office, Mentor Email. Group ID example: 2025-2026-Y2 when Academic Year is 2026. Student ID must contain digits only and, by default, be 10 digits long.</p>
+    <button type="submit" name="action" value="preview">Preview File</button>
+  </form>
+
+  {% if preview %}
+    <section class="card">
+      <h2>Preview: {{ preview.source_name }}</h2>
+      <p class="mini-note">Academic year: {{ preview.academic_year }}</p>
+      {% if preview.rows %}
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th>Excel row</th>
+              {% for column in preview.columns %}<th>{{ column }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in preview.rows %}
+              <tr>
+                <td>{{ row.row_number }}</td>
+                {% for value in row.cells %}<td>{{ value }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No rows found.</p>
+      {% endif %}
+
+      {% if preview.result.errors %}
+        <h2>Preview Errors</h2>
+        <table>
+          <thead><tr><th>Row</th><th>Message</th></tr></thead>
+          <tbody>
+            {% for error in preview.result.errors %}
+              <tr><td>{{ error.row }}</td><td>{{ error.message }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <form method="post">
+          <input type="hidden" name="academic_year" value="{{ preview.academic_year }}">
+          <input type="hidden" name="source_name" value="{{ preview.source_name }}">
+          <input type="hidden" name="file_data" value="{{ preview.file_data }}">
+          <button type="submit" name="action" value="confirm">Confirm Import</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Mentor Information{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>Mentor information</h1>
+  </section>
+
+  <section class="card">
+    <p><strong>Name:</strong> {{ mentor.name }}</p>
+    <p><strong>Email:</strong> {{ mentor.email }}</p>
+    <p><strong>Office:</strong> {{ mentor.office }}</p>
+    <p><strong>Groups:</strong>
+      {% if mentor.groups %}
+        {% for group in mentor.groups %}
+          {{ group.group_code }}{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      {% else %}
+        No records found.
+      {% endif %}
+    </p>
+  </section>
+{% endblock %}

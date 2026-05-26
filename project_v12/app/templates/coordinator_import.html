@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Coordinator Import{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>MCP Coordinator Import</h1>
+    <p>Upload Appendix C Excel for departments in your faculty.</p>
+    {% if back_url %}<a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back to Coordinator Setup') }}</a>{% endif %}
+  </section>
+
+  <form class="form-card" method="post" enctype="multipart/form-data">
+    <label>
+      Excel file
+      <input id="file" name="file" type="file" accept=".xlsx" required>
+    </label>
+    <p class="muted">Expected columns: Coordinator Name, Email, Department.</p>
+    <button type="submit" name="action" value="preview">Preview File</button>
+  </form>
+
+  {% if preview %}
+    <section class="card">
+      <h2>Preview: {{ preview.source_name }}</h2>
+      {% if preview.rows %}
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th>Excel row</th>
+              {% for column in preview.columns %}<th>{{ column }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in preview.rows %}
+              <tr>
+                <td>{{ row.row_number }}</td>
+                {% for value in row.cells %}<td>{{ value }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No rows found.</p>
+      {% endif %}
+
+      {% if preview.result.errors %}
+        <h2>Preview Errors</h2>
+        <table>
+          <thead><tr><th>Row</th><th>Message</th></tr></thead>
+          <tbody>
+            {% for error in preview.result.errors %}
+              <tr><td>{{ error.row }}</td><td>{{ error.message }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <form method="post">
+          <input type="hidden" name="source_name" value="{{ preview.source_name }}">
+          <input type="hidden" name="file_data" value="{{ preview.file_data }}">
+          <button type="submit" name="action" value="confirm">Confirm Import</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

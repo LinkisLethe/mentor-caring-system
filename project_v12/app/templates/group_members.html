@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    <p>Group #{{ group.id }} — {{ group.group_code }} · {{ group.academic_year }}</p>
+    {% if back_url %}<a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back to Search Page') }}</a>{% endif %}
+  </section>
+
+  <section class="card">
+    {% if rows %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Major</th><th>Department</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+              <tr>
+                <td>{{ row.student_id }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.academic_status }}</td>
+                <td>{{ row.major }}</td>
+                <td>{{ row.department }}</td>
+                <td><a class="button secondary" href="{{ url_for(student_endpoint|default(record_endpoint), student_id=row.student_id, origin='mentor_group', group_id=group.id, keyword=keyword) }}">{{ action_label|default('View Records') }}</a></td>
+              </tr>
+            {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No active students in this group.</p>
+    {% endif %}
+  </section>
+{% endblock %}

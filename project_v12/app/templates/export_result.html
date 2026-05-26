@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Export Result{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Export Result</p>
+    <h1>Interview Record Export Ready</h1>
+    <p>Matched students: {{ students|length }}</p>
+  </section>
+
+  {% if filters %}
+    <section class="card export-subcard">
+      <h2>Applied Filters</h2>
+      <dl class="export-summary-list">
+        {% for item in filters %}
+          <div class="export-summary-row">
+            <dt>{{ item.label }}</dt>
+            <dd>{{ item.value }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </section>
+  {% endif %}
+
+  {% if files %}
+    <section class="card export-subcard">
+      <h2>Generated Files</h2>
+      <p>The Word export is generated on demand and is not kept on the server after download.</p>
+      <ul class="compact-list">
+        {% for file in files %}
+          <li>{{ file.file_name }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <p class="empty">No Word export was generated.</p>
+  {% endif %}
+
+  <div class="action-row export-result-actions">
+    {% if download_bundle %}
+      <form method="post" action="{{ url_for('import_export.download_export_bundle') }}">
+        <input type="hidden" name="download_bundle" value="{{ download_bundle }}">
+        <button type="submit">{{ download_label or 'Download Export' }}</button>
+      </form>
+    {% endif %}
+    {% if back_url %}<a class="button secondary" href="{{ back_url }}">Back to Export Filter</a>{% endif %}
+  </div>
+{% endblock %}

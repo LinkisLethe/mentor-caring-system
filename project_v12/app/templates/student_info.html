@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Student Information{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>Student information</h1>
+  </section>
+
+  <section class="card">
+    <dl>
+      {% for key, label in labels %}
+        <dt><strong>{{ label }}</strong></dt>
+        <dd>{{ student.get(key) or "" }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+
+{% endblock %}
