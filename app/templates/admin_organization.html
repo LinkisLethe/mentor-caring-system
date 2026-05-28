@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{# Boundary template for administrator organization structure setup. #}
+
+{% block title %}Organization Setup{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Admin homepage</p>
+    <h1>Faculties, Departments, Majors</h1>
+    <p>Create and maintain the organization structure.</p>
+  </section>
+
+  <section class="summary-strip">
+    <div class="summary-card"><strong>{{ faculties|length }}</strong><span>Faculties</span></div>
+    <div class="summary-card"><strong>{{ departments|length }}</strong><span>Departments</span></div>
+    <div class="summary-card"><strong>{{ majors|length }}</strong><span>Majors</span></div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Organization Setup Options</h2>
+      <div class="action-row">
+        <a class="button" href="{{ url_for('import_export.organization_import') }}">Import Excel</a>
+        <a class="button secondary" href="{{ url_for('admin.organization_manual') }}">Manual Setup</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Quick Reference</h2>
+      <p class="mini-note">These tables show active organization data. Delete is a logical delete and is blocked when active child data still exists.</p>
+      <div class="reference-grid">
+        <div>
+          <h3>Faculties</h3>
+          <ul class="compact-list">
+            {% for faculty in faculties %}<li><strong>Faculty #{{ faculty.id }}</strong> {{ faculty.name }}</li>{% else %}<li>No faculties.</li>{% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h3>Departments</h3>
+          <ul class="compact-list">
+            {% for department in departments %}<li><strong>Department #{{ department.id }}</strong> {{ department.name }} <span>Faculty #{{ department.faculty_id }} — {{ department.faculty.name if department.faculty else 'Unknown faculty' }}</span></li>{% else %}<li>No departments.</li>{% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h3>Majors</h3>
+          <ul class="compact-list">
+            {% for major in majors %}<li><strong>Major #{{ major.id }}</strong> {{ major.name }} <span>Department #{{ major.department_id }} — {{ major.department.name if major.department else 'Unknown department' }}</span></li>{% else %}<li>No majors.</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {% if manual_mode %}
+    <form class="form-card" method="post" action="{{ url_for('admin.create_faculty') }}">
+      <h2>Add Faculty</h2>
+      <div class="form-grid">
+        <label>Faculty code/name <input name="faculty_code_name" required maxlength="30" placeholder="e.g. FST"></label>
+      </div>
+      <button type="submit">Add Faculty</button>
+    </form>
+
+    <form class="form-card" method="post" action="{{ url_for('admin.create_department') }}">
+      <h2>Add Department</h2>
+      <div class="form-grid">
+        <label>Faculty
+          <select name="faculty_id" required>
+            <option value="">Select faculty</option>
+            {% for faculty in faculties if faculty.status == 'active' %}<option value="{{ faculty.id }}">Faculty #{{ faculty.id }} — {{ faculty.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Department name <input name="name" required maxlength="120" placeholder="e.g. Computer Science"></label>
+      </div>
+      <button type="submit">Add Department</button>
+    </form>
+
+    <form class="form-card" method="post" action="{{ url_for('admin.create_major') }}">
+      <h2>Add Major</h2>
+      <div class="form-grid">
+        <label>Department
+          <select name="department_id" required>
+            <option value="">Select department</option>
+            {% for department in departments if department.status == 'active' %}<option value="{{ department.id }}">Department #{{ department.id }} — {{ department.name }} · Faculty #{{ department.faculty_id }} {{ department.faculty.name if department.faculty else '' }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Major name <input name="name" required maxlength="120" placeholder="e.g. Software Engineering"></label>
+      </div>
+      <button type="submit">Add Major</button>
+    </form>
+
+    <section class="card">
+      <h2>Manage Faculties</h2>
+      {% if faculties %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Faculty code/name</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{% for faculty in faculties %}
+            <tr>
+              <td>#{{ faculty.id }}</td>
+              <td>
+                <form class="inline-grid" method="post" action="{{ url_for('admin.update_faculty', faculty_id=faculty.id) }}">
+                  <input name="faculty_code_name" value="{{ faculty.faculty_code or faculty.name }}" required maxlength="30" placeholder="Faculty code/name">
+                  <button type="submit">Update</button>
+                </form>
+              </td>
+              <td><span class="status-pill status-{{ faculty.status }}">{{ faculty.status }}</span></td>
+              <td><form class="inline-form" method="post" action="{{ url_for('admin.set_faculty_status', faculty_id=faculty.id) }}"><input type="hidden" name="status" value="deleted"><button class="danger" type="submit">Delete</button></form></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="empty">No faculties.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Manage Departments</h2>
+      {% if departments %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Update</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{% for department in departments %}
+            <tr>
+              <td>Department #{{ department.id }}</td>
+              <td>
+                <form class="inline-grid" method="post" action="{{ url_for('admin.update_department', department_id=department.id) }}">
+                  <input name="name" value="{{ department.name }}" required maxlength="120">
+                  <select name="faculty_id" required>{% for faculty in faculties if faculty.status == 'active' or faculty.id == department.faculty_id %}<option value="{{ faculty.id }}" {% if faculty.id == department.faculty_id %}selected{% endif %}>Faculty #{{ faculty.id }} — {{ faculty.name }}{% if faculty.status != 'active' %} ({{ faculty.status }}){% endif %}</option>{% endfor %}</select>
+                  <button type="submit">Update</button>
+                </form>
+              </td>
+              <td><span class="status-pill status-{{ department.status }}">{{ department.status }}</span></td>
+              <td><form class="inline-form" method="post" action="{{ url_for('admin.set_department_status', department_id=department.id) }}"><input type="hidden" name="status" value="deleted"><button class="danger" type="submit">Delete</button></form></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="empty">No departments.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Manage Majors</h2>
+      {% if majors %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Update</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{% for major in majors %}
+            <tr>
+              <td>Major #{{ major.id }}</td>
+              <td>
+                <form class="inline-grid" method="post" action="{{ url_for('admin.update_major', major_id=major.id) }}">
+                  <input name="name" value="{{ major.name }}" required maxlength="120">
+                  <select name="department_id" required>{% for department in departments if department.status == 'active' or department.id == major.department_id %}<option value="{{ department.id }}" {% if department.id == major.department_id %}selected{% endif %}>Department #{{ department.id }} — {{ department.name }} · Faculty #{{ department.faculty_id }} {{ department.faculty.name if department.faculty else '' }}{% if department.status != 'active' %} ({{ department.status }}){% endif %}</option>{% endfor %}</select>
+                  <button type="submit">Update</button>
+                </form>
+              </td>
+              <td><span class="status-pill status-{{ major.status }}">{{ major.status }}</span></td>
+              <td><form class="inline-form" method="post" action="{{ url_for('admin.set_major_status', major_id=major.id) }}"><input type="hidden" name="status" value="deleted"><button class="danger" type="submit">Delete</button></form></td>
+            </tr>
+          {% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="empty">No majors.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+{% endblock %}

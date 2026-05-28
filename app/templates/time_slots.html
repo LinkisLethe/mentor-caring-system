@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{# Boundary template for faculty member time slot creation and student slot booking. #}
+
+{% block title %}Available Time Slots{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Schedule</p>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    {% if back_url %}<div class="action-row"><a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back') }}</a></div>{% endif %}
+  </section>
+
+  {% if allow_create %}
+    <form class="form-card" method="post">
+      <h2>Select Available Time Slot</h2>
+      <p class="hint">Choose a date and a 30-minute start time. End time is calculated automatically.</p>
+      <div class="filter-row">
+        <label>Date <input name="date" type="date" required></label>
+        <label>Start time <input name="start_time_only" type="time" step="1800" required></label>
+        <div class="inline-note">
+          <strong>30-minute slot</strong>
+          <span>End time is fixed to start time + 30 minutes.</span>
+        </div>
+      </div>
+      <button type="submit">Save</button>
+    </form>
+  {% endif %}
+
+  {% if invitation_rows %}
+    <section class="card">
+      <h2>Received Appointment Invitations</h2>
+      <p class="mini-note">Only hosts who invited you can appear in the time-slot list below.</p>
+      <div class="table-wrap table-wrap-scroll">
+        <table>
+          <thead>
+            <tr><th>Host</th><th>Role</th><th>Email</th><th>Sent At</th><th>Message</th></tr>
+          </thead>
+          <tbody>
+            {% for row in invitation_rows %}
+              <tr>
+                <td>{{ row.host_name or '-' }}</td>
+                <td>{{ row.host_role or '-' }}</td>
+                <td>{{ row.host_email or '-' }}</td>
+                <td>{{ row.sent_at or '-' }}</td>
+                <td>{{ row.content or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Time Slots</h2>
+    {% if slots %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th>{% if 'student' in current_roles %}<th>Host</th>{% endif %}<th>Start</th><th>End</th><th>Status</th>{% if 'student' in current_roles or update_endpoint or cancel_endpoint %}<th>Action</th>{% endif %}</tr>
+          </thead>
+          <tbody>
+            {% for slot in slots %}
+              <tr>
+                <td>#{{ slot.slot_id }}</td>
+                {% if 'student' in current_roles %}<td>{{ slot.host_name or '-' }}</td>{% endif %}
+                <td>{{ slot.start_time }}</td>
+                <td>{{ slot.end_time }}</td>
+                <td><span class="status-pill status-{{ slot.slot_status }}">{{ slot.slot_status }}</span></td>
+                {% if 'student' in current_roles %}
+                  <td>
+                    <form class="inline-form" method="post" action="{{ url_for('student.appointments') }}">
+                      <input type="hidden" name="slot_id" value="{{ slot.slot_id }}">
+                      <button type="submit">Request</button>
+                    </form>
+                  </td>
+                {% elif update_endpoint or cancel_endpoint %}
+                  <td>
+                    {% if slot.can_modify %}
+                      {% if update_endpoint %}
+                        <button class="secondary" type="button" data-dialog-open="slot-dialog-{{ slot.slot_id }}">Update</button>
+                      {% endif %}
+                      {% if cancel_endpoint %}
+                        <form class="inline-form" method="post" action="{{ url_for(cancel_endpoint, slot_id=slot.slot_id) }}">
+                          <button class="danger" type="submit">Cancel</button>
+                        </form>
+                      {% endif %}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+              {% if update_endpoint and slot.can_modify %}
+                <tr class="dialog-row">
+                  <td colspan="{% if 'student' in current_roles %}6{% else %}5{% endif %}">
+                    <div class="modal-backdrop" id="slot-dialog-{{ slot.slot_id }}" hidden>
+                      <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="slot-dialog-title-{{ slot.slot_id }}">
+                        <h2 id="slot-dialog-title-{{ slot.slot_id }}">Update Time Slot #{{ slot.slot_id }}</h2>
+                        <p class="hint">Update the date and start time only. End time stays automatic.</p>
+                        <form method="post" action="{{ url_for(update_endpoint, slot_id=slot.slot_id) }}">
+                          <div class="filter-row">
+                            <label>Date <input name="date" type="date" value="{{ slot.start_time[:10] if slot.start_time else '' }}" required></label>
+                            <label>Start time <input name="start_time_only" type="time" step="1800" value="{{ slot.start_time[11:16] if slot.start_time else '' }}" required></label>
+                            <div class="inline-note">
+                              <strong>Auto End Time</strong>
+                              <span>Saved as 30 minutes after the selected start time.</span>
+                            </div>
+                          </div>
+                          <div class="action-row">
+                            <button type="submit">Save</button>
+                            <button class="secondary" type="button" data-dialog-close>Close</button>
+                          </div>
+                        </form>
+                      </section>
+                    </div>
+                  </td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No records found.</p>
+    {% endif %}
+  </section>
+{% endblock %}

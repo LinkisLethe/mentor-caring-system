@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{# Boundary template for FC department coordinator assignment. #}
+
+{% block title %}Designate Coordinators{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Faculty Consultant</p>
+    <h1>MCP Coordinators</h1>
+    <p>Assign one active coordinator to each department in your faculty.</p>
+  </section>
+
+  <div class="stack">
+    <section class="summary-strip">
+      <div class="summary-card"><strong>{{ departments|length }}</strong><span>Departments in your faculty</span></div>
+      <div class="summary-card"><strong>{{ faculty_member_count }}</strong><span>Coordinator candidates</span></div>
+    </section>
+
+    {% if department_rows %}
+      <section class="card">
+        <h2>Department Coordinator Overview</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Department</th><th>Current Active Coordinator</th><th>Email</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for row in department_rows %}
+                <tr>
+                  <td>{{ row.department_name }}</td>
+                  <td>{{ row.coordinator_name or '-' }}</td>
+                  <td>{{ row.coordinator_email or '-' }}</td>
+                  <td>{% if row.coordinator_status %}<span class="status-pill status-{{ row.coordinator_status }}">{{ row.coordinator_status }}</span>{% else %}-{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+
+    <form class="form-card" method="post" action="{{ url_for('faculty_consultant.designate_coordinator_form') }}">
+      <h2>Add / Modify Coordinator</h2>
+      <div class="filter-row">
+        <label>Department
+          <select name="department_id" required>
+            <option value="">Select department</option>
+            {% for department in departments if department.status == 'active' %}
+              <option value="{{ department.id }}">Department #{{ department.id }} - {{ department.name }} - Faculty #{{ department.faculty_id }} {{ department.faculty.name if department.faculty else '' }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-note">Small dataset: departments remain as dropdown.</span>
+        </label>
+        <label>Faculty member
+          <select name="faculty_member_id" required>
+            <option value="">Select faculty member</option>
+            {% for member in faculty_members %}
+              <option value="{{ member.faculty_member_id }}">Faculty member #{{ member.faculty_member_id }} - {{ member.name }}{% if member.email %} / {{ member.email }}{% endif %}</option>
+            {% endfor %}
+          </select>
+          <span class="field-note">Visible candidates are shown here. Use Admin setup to add missing faculty members.</span>
+        </label>
+      </div>
+      <button type="submit">Save Coordinator</button>
+    </form>
+
+    <section class="card">
+      <h2>Current Coordinator Assignments</h2>
+      {% if coordinators %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>Faculty Member</th><th>Department</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for coordinator in coordinators if coordinator.department in departments %}
+              <tr>
+                <td>Faculty member #{{ coordinator.faculty_member_id }} - {{ coordinator.faculty_member.name }}</td>
+                <td>{% if coordinator.department %}Department #{{ coordinator.department.id }} - {{ coordinator.department.name }} - Faculty #{{ coordinator.department.faculty_id }} {{ coordinator.department.faculty.name if coordinator.department.faculty else '' }}{% else %}-{% endif %}</td>
+                <td><span class="status-pill status-{{ coordinator.status }}">{{ coordinator.status }}</span></td>
+                <td>
+                  {% if coordinator.status == 'active' %}
+                    <form class="inline-form" method="post" action="{{ url_for('faculty_consultant.deactivate_coordinator', faculty_member_id=coordinator.faculty_member_id) }}">
+                      <button class="secondary" type="submit">Deactivate</button>
+                    </form>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No coordinator assignments yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Coordinator Excel Import</h2>
+      <p>Use Excel import when assigning many coordinators at once.</p>
+      <a class="button" href="{{ url_for('import_export.coordinator_import') }}">Import Excel</a>
+    </section>
+  </div>
+{% endblock %}

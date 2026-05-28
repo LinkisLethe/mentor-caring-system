@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{# Boundary template for FC and Mentor interview record export filters. #}
+
+{% block title %}Export Records{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Faculty Consultant</p>
+    <h1>Export Interview Records</h1>
+    <p>Preview export scope first, then confirm the Word export grouped by major.</p>
+  </section>
+
+  {% if role == "faculty_consultant" %}
+    <section class="summary-strip">
+      <div class="summary-card"><strong>{{ year_options|length }}</strong><span>Academic year options</span></div>
+      <div class="summary-card"><strong>{{ department_options|length }}</strong><span>Departments in your faculty</span></div>
+      <div class="summary-card"><strong>{{ mentor_options|length }}</strong><span>Mentor options</span></div>
+    </section>
+
+    <form class="form-card export-filter-card" method="post">
+      <div class="export-filter-layout">
+        <section class="card export-subcard">
+          <h2>Academic Year</h2>
+          <p class="mini-note">Choose one or more academic years before previewing the export scope.</p>
+          <div class="year-choice-grid">
+            {% for year in year_options %}
+              <label class="choice-row export-choice">
+                <input type="checkbox" name="academic_years" value="{{ year }}" {% if year in selected_filters.academic_years %}checked{% endif %}>
+                <span>{{ year }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="card export-subcard">
+          <h2>Filter Scope</h2>
+          <div class="export-filter-grid">
+            <label class="consultant-field">Department
+              <select id="fc-export-department" name="department_id">
+                <option value="">All accessible departments</option>
+                {% for department in department_options %}
+                  <option value="{{ department.id }}" {% if selected_filters.department_id == department.id %}selected{% endif %}>{{ department.name }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-note">Only departments in your faculty are shown.</span>
+            </label>
+            <label class="consultant-field">Major
+              <select id="fc-export-major" name="major_id">
+                <option value="">All accessible majors</option>
+                {% for major in major_options %}
+                  <option value="{{ major.id }}" data-department-id="{{ major.department_id }}" {% if selected_filters.major_id == major.id %}selected{% endif %}>{{ major.name }} · {{ major.department.name if major.department else '-' }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-note">Major options narrow with the selected department.</span>
+            </label>
+            <label class="consultant-field">Mentor
+              <select id="fc-export-mentor" name="mentor_id">
+                <option value="">All accessible mentors</option>
+                {% for mentor in mentor_options %}
+                  <option value="{{ mentor.faculty_member_id }}" data-department-id="{{ mentor.major.department_id if mentor.major and mentor.major.department else '' }}" data-major-id="{{ mentor.major_id or '' }}" {% if selected_filters.mentor_id == mentor.faculty_member_id %}selected{% endif %}>{{ mentor.faculty_member.name }}{% if mentor.major %} · {{ mentor.major.name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+              <span class="field-note">Only active mentors in your faculty are available.</span>
+            </label>
+            <label class="consultant-field">Student name or ID
+              <input name="student_name" value="{{ selected_filters.student_name }}" placeholder="Example: 9000000091 or Demo Student">
+              <span class="field-note">Leave blank to include every matched student with interview records.</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <div class="action-row">
+        <button type="submit" name="action" value="preview">Preview Export</button>
+        <a class="button secondary" href="{{ url_for('faculty_consultant.faculty_consultant_home') }}">Back to FC Home</a>
+      </div>
+    </form>
+
+    {% if preview %}
+      <section class="card export-preview-card">
+        <div class="section-title">
+          <div>
+            <h2>Preview Export Scope</h2>
+            <p class="mini-note">Review the matched records before generating the Word export.</p>
+          </div>
+        </div>
+
+        <section class="summary-strip">
+          <div class="summary-card"><strong>{{ preview.student_count }}</strong><span>Matched students</span></div>
+          <div class="summary-card"><strong>{{ preview.department_count }}</strong><span>Departments covered</span></div>
+          <div class="summary-card"><strong>{{ preview.file_count }}</strong><span>Word files to generate</span></div>
+          <div class="summary-card"><strong>{{ preview.record_count }}</strong><span>Interview records</span></div>
+        </section>
+
+        <div class="export-preview-layout">
+          <section class="card export-subcard">
+            <h3>Current Filters</h3>
+            <dl class="export-summary-list">
+              {% for item in filter_summary %}
+                <div class="export-summary-row">
+                  <dt>{{ item.label }}</dt>
+                  <dd>{{ item.value }}</dd>
+                </div>
+              {% endfor %}
+            </dl>
+          </section>
+
+          <section class="card export-subcard">
+            <h3>Generated Files</h3>
+            {% if preview.files %}
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Department</th><th>Major</th><th>Students</th><th>Records</th><th>File</th></tr></thead>
+                  <tbody>
+                    {% for item in preview.files %}
+                      <tr>
+                        <td>{{ item.department }}</td>
+                        <td>{{ item.major }}</td>
+                        <td>{{ item.student_count }}</td>
+                        <td>{{ item.record_count }}</td>
+                        <td>{{ item.file_name }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="empty">No interview records matched the selected export scope. Adjust the academic year, department, mentor, or student filter and preview again.</p>
+            {% endif %}
+          </section>
+        </div>
+
+        {% if preview.has_results %}
+          <form method="post" class="action-row">
+            {% for year in selected_filters.academic_years %}
+              <input type="hidden" name="academic_years" value="{{ year }}">
+            {% endfor %}
+            {% if selected_filters.department_id %}<input type="hidden" name="department_id" value="{{ selected_filters.department_id }}">{% endif %}
+            {% if selected_filters.major_id %}<input type="hidden" name="major_id" value="{{ selected_filters.major_id }}">{% endif %}
+            {% if selected_filters.mentor_id %}<input type="hidden" name="mentor_id" value="{{ selected_filters.mentor_id }}">{% endif %}
+            {% if selected_filters.student_name %}<input type="hidden" name="student_name" value="{{ selected_filters.student_name }}">{% endif %}
+            <button type="submit" name="action" value="confirm">Confirm Export</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% else %}
+    <form class="form-card" method="post">
+      <label>
+        Student IDs
+        <textarea id="student_ids" name="student_ids" placeholder="Leave blank for all active group students. You can separate IDs with commas or new lines."></textarea>
+      </label>
+      <button type="submit">Export</button>
+    </form>
+  {% endif %}
+
+  <script>
+    (() => {
+      const departmentSelect = document.getElementById("fc-export-department");
+      const majorSelect = document.getElementById("fc-export-major");
+      const mentorSelect = document.getElementById("fc-export-mentor");
+      if (!departmentSelect || !majorSelect || !mentorSelect) return;
+
+      const filterOptions = () => {
+        const departmentId = departmentSelect.value;
+        const majorId = majorSelect.value;
+
+        for (const option of majorSelect.options) {
+          if (!option.value) continue;
+          const visible = !departmentId || option.dataset.departmentId === departmentId;
+          option.hidden = !visible;
+        }
+        if (majorSelect.selectedOptions[0] && majorSelect.selectedOptions[0].hidden) {
+          majorSelect.value = "";
+        }
+
+        const activeMajorId = majorSelect.value;
+        for (const option of mentorSelect.options) {
+          if (!option.value) continue;
+          const matchesDepartment = !departmentId || option.dataset.departmentId === departmentId;
+          const matchesMajor = !activeMajorId || option.dataset.majorId === activeMajorId;
+          option.hidden = !(matchesDepartment && matchesMajor);
+        }
+        if (mentorSelect.selectedOptions[0] && mentorSelect.selectedOptions[0].hidden) {
+          mentorSelect.value = "";
+        }
+      };
+
+      departmentSelect.addEventListener("change", () => {
+        majorSelect.value = "";
+        mentorSelect.value = "";
+        filterOptions();
+      });
+      majorSelect.addEventListener("change", () => {
+        mentorSelect.value = "";
+        filterOptions();
+      });
+      filterOptions();
+    })();
+  </script>
+{% endblock %}

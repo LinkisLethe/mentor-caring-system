@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{# Boundary template for administrator Faculty Consultant assignment. #}
+
+{% block title %}Faculty Consultant Setup{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Admin homepage</p>
+    <h1>Faculty Consultants</h1>
+    <p>Assign Faculty Consultant roles from faculty-member accounts that do not currently hold any active role. A faculty may keep more than one active Faculty Consultant.</p>
+  </section>
+
+  <section class="summary-strip">
+    <div class="summary-card"><strong>{{ faculty_members|length }}</strong><span>Eligible candidates</span></div>
+    <div class="summary-card"><strong>{{ faculties|length }}</strong><span>Faculties shown as dropdown</span></div>
+    <div class="summary-card"><strong>{{ consultants|length }}</strong><span>Consultant assignments</span></div>
+  </section>
+
+  <div class="stack">
+    <form class="form-card consultant-form-card" method="post" action="{{ url_for('admin.setup_faculty_consultant') }}">
+      <h2>Add / Modify Consultant</h2>
+      <p class="mini-note">Only faculty members without any active Mentor, MCP Coordinator, or Faculty Consultant role can be selected. Saving a new consultant will not disable other active consultants in the same faculty.</p>
+      <div class="consultant-form-grid">
+        <label class="consultant-field">Faculty member
+          <select name="faculty_member_id" required>
+            <option value="">{% if faculty_members %}Select eligible faculty member{% else %}No eligible faculty members available{% endif %}</option>
+            {% for member in faculty_members %}
+              <option value="{{ member.faculty_member_id }}">Faculty member #{{ member.faculty_member_id }} - {{ member.name }} - {{ member.user.account }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-note">
+            {% if faculty_members %}
+              Only faculty members without any active role are shown here.
+            {% else %}
+              No eligible faculty members are available for Faculty Consultant assignment.
+            {% endif %}
+          </span>
+        </label>
+        <label class="consultant-field">Faculty
+          <select name="faculty_id" required>
+            <option value="">Select faculty</option>
+            {% for faculty in faculties if faculty.status == 'active' %}
+              <option value="{{ faculty.id }}">Faculty #{{ faculty.id }} - {{ faculty.name }}{% if faculty.faculty_code %} ({{ faculty.faculty_code }}){% endif %}</option>
+            {% endfor %}
+          </select>
+          <span class="field-note">Faculties remain in a dropdown because the dataset is small.</span>
+        </label>
+        <div class="consultant-form-actions">
+          <button type="submit" {% if not faculty_members %}disabled{% endif %}>Save Consultant</button>
+        </div>
+      </div>
+    </form>
+
+    <section class="card">
+      <h2>Eligible Faculty Members Reference</h2>
+      {% if faculty_members %}
+        <div class="table-wrap table-wrap-scroll"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Account</th><th>Email</th><th>Role status</th></tr></thead>
+          <tbody>
+            {% for member in faculty_members %}
+              <tr>
+                <td>Faculty member #{{ member.faculty_member_id }}</td>
+                <td>{{ member.name }}</td>
+                <td>{{ member.user.account if member.user else '-' }}</td>
+                <td>{{ member.email or '-' }}</td>
+                <td><span class="chip">No active role</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No eligible faculty members are available for Faculty Consultant assignment.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Current Consultant Assignments</h2>
+      {% if consultants %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>Faculty Member</th><th>Account</th><th>Email</th><th>Faculty</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for consultant in consultants %}
+              <tr>
+                <td>Faculty member #{{ consultant.faculty_member_id }} - {{ consultant.faculty_member.name }}</td>
+                <td>{{ consultant.faculty_member.user.account if consultant.faculty_member and consultant.faculty_member.user else '-' }}</td>
+                <td>{{ consultant.faculty_member.email if consultant.faculty_member else '-' }}</td>
+                <td>{% if consultant.faculty %}Faculty #{{ consultant.faculty.id }} - {{ consultant.faculty.name }}{% else %}-{% endif %}</td>
+                <td><span class="status-pill status-{{ consultant.status }}">{{ consultant.status }}</span></td>
+                <td>
+                  {% if consultant.status != 'deleted' %}
+                    <form class="inline-form" method="post" action="{{ url_for('admin.delete_faculty_consultant', faculty_member_id=consultant.faculty_member_id) }}">
+                      <button class="danger" type="submit">Remove FC Role</button>
+                    </form>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No consultant assignments yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

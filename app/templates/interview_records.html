@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{# Boundary template for viewing and editing interview records. #}
+
+{% block title %}{{ title|default('Interview Records') }}{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>{{ title|default('Edit interview records') }}</h1>
+    <p>{{ subtitle|default('Student ID: ' ~ student_id) }}</p>
+    {% if back_url %}<a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back to Student Detail') }}</a>{% endif %}
+  </section>
+
+  {% if allow_edit is not defined or allow_edit %}
+    <section class="card">
+      <div class="section-title">
+        <div>
+          <h2>Add Interview Record</h2>
+          <p>Create a new interview record for this student.</p>
+        </div>
+        <button type="button" data-dialog-open="add-record-dialog">Add Record</button>
+      </div>
+    </section>
+    <div class="modal-backdrop" id="add-record-dialog" hidden>
+      <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="add-record-dialog-title">
+        <h2 id="add-record-dialog-title">Add Interview Record</h2>
+        <form method="post">
+          <div class="form-grid">
+            <label>Interview date and time <input name="interview_datetime" type="datetime-local" required></label>
+            <label>Problem statement <textarea name="problem_statement" required></textarea></label>
+            <label>Interview summary <textarea name="interview_summary" required></textarea></label>
+            <label>Follow-up actions <textarea name="followup_actions" required></textarea></label>
+          </div>
+          <div class="action-row">
+            <button type="submit">Save</button>
+            <button class="secondary" type="button" data-dialog-close>Close</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  {% endif %}
+
+  <h2>Record List</h2>
+  {% if records %}
+    {% if allow_edit is not defined or allow_edit %}
+      <form method="post" id="record-selection-form">
+        <div class="record-grid">
+          {% for record in records %}
+            <article class="record-card selectable-record">
+              <label class="record-select">
+                <input type="checkbox" name="record_id" value="{{ record.record_id }}">
+                <span>Select Record ID #{{ record.record_id }}</span>
+              </label>
+              <div class="record-card-head">
+                <h3>Record ID #{{ record.record_id }}</h3>
+                <span class="status-pill status-{{ record.status }}">{{ record.status }}</span>
+              </div>
+              <dl class="record-fields">
+                <div class="record-field">
+                  <dt>Interview date and time</dt>
+                  <dd>{{ record.interview_datetime }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Problem statement</dt>
+                  <dd>{{ record.problem_statement }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Interview summary</dt>
+                  <dd>{{ record.interview_summary }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Follow-up actions</dt>
+                  <dd>{{ record.followup_actions }}</dd>
+                </div>
+              </dl>
+            </article>
+
+          {% endfor %}
+        </div>
+        <div class="action-row record-actions">
+          <button type="submit" formaction="{{ url_for('mentor.select_record_to_modify', student_id=student_id) }}">Modify</button>
+          <button class="danger" type="submit" formaction="{{ url_for('mentor.delete_selected_records', student_id=student_id) }}">Delete</button>
+        </div>
+      </form>
+      {% for record in records %}
+        <div class="modal-backdrop" id="record-dialog-{{ record.record_id }}" {% if modify_record_id|string != record.record_id|string %}hidden{% endif %}>
+          <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="record-dialog-title-{{ record.record_id }}">
+            <h2 id="record-dialog-title-{{ record.record_id }}">Modify Record #{{ record.record_id }}</h2>
+            <form method="post" action="{{ url_for('mentor.update_record', record_id=record.record_id) }}">
+              <div class="form-grid">
+                <label>Interview date and time <input name="interview_datetime" type="datetime-local" value="{{ record.interview_datetime_local }}" required></label>
+                <label>Problem statement <textarea name="problem_statement" required>{{ record.problem_statement }}</textarea></label>
+                <label>Interview summary <textarea name="interview_summary" required>{{ record.interview_summary }}</textarea></label>
+                <label>Follow-up actions <textarea name="followup_actions" required>{{ record.followup_actions }}</textarea></label>
+              </div>
+              <div class="action-row">
+                <button type="submit">Save</button>
+                <button class="secondary" type="button" data-dialog-close>Close</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="record-grid">
+          {% for record in records %}
+            <article class="record-card nested-record-card">
+              <div class="record-card-head">
+                <h3>Record ID #{{ record.record_id }}</h3>
+                <span>{{ record.interview_datetime }}</span>
+              </div>
+              <dl class="record-fields">
+                <div class="record-field">
+                  <dt>Mentor</dt>
+                  <dd>{{ record.mentor_name or record.mentor_id }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Group</dt>
+                  <dd>{{ record.group_code or record.group_id }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Problem</dt>
+                  <dd>{{ record.problem_statement }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Summary</dt>
+                  <dd>{{ record.interview_summary }}</dd>
+                </div>
+                <div class="record-field">
+                  <dt>Follow-up</dt>
+                  <dd>{{ record.followup_actions }}</dd>
+                </div>
+              </dl>
+            </article>
+          {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="empty">No records found.</p>
+  {% endif %}
+{% endblock %}

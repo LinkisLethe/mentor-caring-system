@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{# Boundary template for administrator Supporting Staff setup. #}
+
+{% block title %}Supporting Staff Setup{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Admin homepage</p>
+    <h1>Supporting Staff</h1>
+    <p>Create or update the single support account.</p>
+  </section>
+
+  <section class="summary-strip">
+    <div class="summary-card"><strong>{{ supporting_staff|length }}</strong><span>Support account</span></div>
+    <div class="summary-card"><strong>1</strong><span>Maximum allowed</span></div>
+  </section>
+
+  <div class="stack">
+    <form class="form-card" method="post" action="{{ url_for('admin.setup_supporting_staff') }}">
+      <h2>{% if supporting_staff %}Modify Supporting Staff{% else %}Add Supporting Staff{% endif %}</h2>
+      <p class="mini-note">MCS keeps one supporting staff account. To use a different account, delete the current staff account first.</p>
+      <div class="form-grid">
+        {% set staff = supporting_staff[0] if supporting_staff else none %}
+        <label>Account <input name="account" required maxlength="80" placeholder="e.g. support1" value="{{ staff.account if staff else '' }}"></label>
+        <label>Name <input name="name" required maxlength="100" placeholder="e.g. Support Officer" value="{{ staff.name if staff else '' }}"></label>
+        <label>Email <input name="email" type="email" maxlength="120" placeholder="support1@example.edu" value="{{ staff.email if staff and staff.email else '' }}"></label>
+        <label>Password <input name="password" type="password" placeholder="Leave empty to keep/default password"></label>
+      </div>
+      <button type="submit">Save Staff Account</button>
+    </form>
+
+    <section class="card">
+      <h2>Current Supporting Staff</h2>
+      {% if supporting_staff %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Account</th><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for user in supporting_staff %}
+        <tr>
+          <td>User #{{ user.id }}</td><td>{{ user.account }}</td><td>{{ user.name }}</td><td>{{ user.email or '-' }}</td><td><span class="status-pill status-{{ user.status }}">{{ user.status }}</span></td>
+          <td><form class="inline-form" method="post" action="{{ url_for('admin.set_supporting_staff_status', user_id=user.id) }}"><input type="hidden" name="status" value="deleted"><button class="danger" type="submit">Delete</button></form></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<p class="empty">No supporting staff accounts.</p>{% endif %}
+    </section>
+  </div>
+{% endblock %}

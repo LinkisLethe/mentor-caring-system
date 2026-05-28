@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{# Boundary template for mentor and coordinator special case workflows. #}
+
+{% block title %}Special Cases{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </section>
+
+  {% if allow_create %}
+    <form class="form-card special-case-form" method="post">
+      <h2>Forward Special Case</h2>
+      <div class="filter-row special-case-grid">
+        <label>Student ID <input name="student_id" required placeholder="Example: 9000000091"></label>
+        <label>Description <textarea name="description" required placeholder="Describe the special case"></textarea></label>
+      </div>
+      <div class="special-case-actions">
+        <button type="submit">Forward Case</button>
+      </div>
+    </form>
+  {% endif %}
+
+  {% if student_reference_rows %}
+    <section class="card">
+      <h2>Student Reference</h2>
+      <div class="table-wrap table-wrap-scroll">
+        <table>
+          <thead><tr><th>Student ID</th><th>Name</th><th>Major</th><th>Group</th></tr></thead>
+          <tbody>
+            {% for row in student_reference_rows %}
+              <tr>
+                <td>{{ row.student_id }}</td>
+                <td>{{ row.name or '-' }}</td>
+                <td>{{ row.major or '-' }}</td>
+                <td>{{ row.group_code or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Cases</h2>
+    {% if cases %}
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>ID</th><th>Student</th><th>Major / Department</th><th>Mentor</th><th>Coordinator</th><th>Description</th><th>Status</th>{% if forward_endpoint %}<th>Action</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for case in cases %}
+            <tr>
+              <td>#{{ case.case_id }}</td>
+              <td>
+                {% if student_records_endpoint %}
+                  <a href="{{ url_for(student_records_endpoint, student_id=case.student_id) }}">{{ case.student_name or case.student_id }}</a>
+                {% else %}
+                  {{ case.student_name or case.student_id }}
+                {% endif %}
+              </td>
+              <td>{{ case.major or '-' }} / {{ case.department or '-' }}</td>
+              <td>{{ case.mentor_name or '-' }}</td>
+              <td>{{ case.coordinator_name or '-' }}{% if case.coordinator_status %} ({{ case.coordinator_status }}){% endif %}</td>
+              <td>{{ case.description }}</td>
+              <td><span class="status-pill status-{{ case.case_status }}">{{ case.case_status }}</span></td>
+              {% if forward_endpoint %}
+                <td>
+                  {% if case.case_status == "submitted_to_coordinator" %}
+                    <form method="post" action="{{ url_for(forward_endpoint, case_id=case.case_id) }}">
+                      <button type="submit">Forward</button>
+                    </form>
+                  {% else %}
+                    <span class="muted">No action</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">No records found. Use Back or create a new case when needed.</p>
+    {% endif %}
+  </section>
+{% endblock %}

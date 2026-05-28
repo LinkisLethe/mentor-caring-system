@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{# Boundary template for role-scoped student search pages. #}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+  </section>
+
+  <div class="stack">
+    <form class="form-card" method="get">
+      <div class="filter-row">
+        {% for field in fields %}
+          <label>
+            {{ field.label }}
+            <input name="{{ field.name }}" value="{{ request.args.get(field.name, '') }}" placeholder="{{ field.placeholder|default('') }}">
+            {% if field.note %}<span class="field-note">{{ field.note }}</span>{% endif %}
+          </label>
+        {% endfor %}
+        {% for field in secondary_fields|default([]) %}
+          <label>
+            {{ field.label }}
+            <input name="{{ field.name }}" value="{{ request.args.get(field.name, '') }}" placeholder="{{ field.placeholder|default('') }}">
+          </label>
+        {% endfor %}
+        <div class="filter-actions">
+          <button type="submit">Search</button>
+        </div>
+      </div>
+    </form>
+
+    {% if reference_rows %}
+      <section class="card">
+        <div class="section-title">
+          <div>
+            <h2>{{ reference_title|default('Reference') }}</h2>
+            <p class="mini-note">Click a Student ID to reuse it in the search form.</p>
+          </div>
+        </div>
+        <div class="table-wrap table-wrap-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Name</th>
+                <th>Major</th>
+                <th>Group</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in reference_rows %}
+                <tr>
+                  <td>
+                    {% if row.reference_url %}
+                      <a href="{{ row.reference_url }}">{{ row.student_id }}</a>
+                    {% else %}
+                      {{ row.student_id }}
+                    {% endif %}
+                  </td>
+                  <td>{{ row.name or '-' }}</td>
+                  <td>{{ row.major or '-' }}</td>
+                  <td>{{ row.group_code or '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  {% if searched %}
+    <section class="card">
+      <h2>Results</h2>
+      {% if rows %}
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              {% for column in columns %}<th>{{ column.label }}</th>{% endfor %}
+              {% if detail_endpoint %}<th>{{ detail_column_label|default('Details') }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                {% for column in columns %}
+                  <td>
+                    {% if column.type == 'links' %}
+                      {% set links = row.get(column.key) or [] %}
+                      {% if links %}
+                        <div class="link-stack">
+                          {% for link in links %}<a class="button secondary tiny" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+                        </div>
+                      {% else %}-{% endif %}
+                    {% else %}
+                      {{ row.get(column.key) or "" }}
+                    {% endif %}
+                  </td>
+                {% endfor %}
+                {% if detail_endpoint %}
+                  <td>
+                    <a class="button secondary" href="{{ url_for(detail_endpoint, student_id=row.get('student_id')) }}">{{ detail_label|default('View Details') }}</a>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="warning-message">No records found. Please change the search keywords and try again.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

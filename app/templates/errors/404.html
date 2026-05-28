@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# Boundary template for not-found errors. #}
+
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>Page not found</h1>
+    <p>The requested MCS page or record does not exist.</p>
+  </section>
+  <div class="action-row">
+    {% if current_user %}<a class="button" href="{{ home_url|default(url_for('main.index')) }}">Home</a>{% else %}<a class="button" href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
+  </div>
+{% endblock %}

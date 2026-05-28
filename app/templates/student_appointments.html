@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{# Boundary template for student appointment invitations, slots, and requests. #}
+
+{% block title %}Appointments{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <p class="eyebrow">Student</p>
+    <h1>Appointments</h1>
+    <p>Review received appointment invitations, choose an invited host's available time slot, and check your existing requests.</p>
+  </section>
+
+  <section class="card">
+    <h2>Received Appointment Invitations</h2>
+    {% if invitations %}
+      <div class="table-wrap table-wrap-scroll">
+        <table>
+          <thead>
+            <tr><th>Host</th><th>Role</th><th>Email</th><th>Sent At</th><th>Message</th></tr>
+          </thead>
+          <tbody>
+            {% for row in invitations %}
+              <tr>
+                <td>{{ row.host_name or '-' }}</td>
+                <td>{{ row.host_role or '-' }}</td>
+                <td>{{ row.host_email or '-' }}</td>
+                <td>{{ row.sent_at or '-' }}</td>
+                <td>{{ row.content or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">You must receive an appointment invitation before you can make a booking.</p>
+    {% endif %}
+  </section>
+
+  <form class="form-card" method="post">
+    <h2>Make Appointment</h2>
+    <p class="mini-note">Only slots from hosts who invited you are listed here.</p>
+    <div class="filter-row">
+      <label>Available slot
+        <select name="slot_id" required>
+          <option value="">Select a slot</option>
+          {% for slot in slots %}
+            <option value="{{ slot.slot_id }}">#{{ slot.slot_id }} - {{ slot.host_name or 'Host' }} - {{ slot.start_time }} to {{ slot.end_time }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button type="submit">Confirm</button>
+      </div>
+    </div>
+    {% if not slots %}<p class="hint">No invited slots are available right now. Please ask the host to send an invitation and create a new slot if needed.</p>{% endif %}
+  </form>
+
+  <section class="card">
+    <h2>Current Appointments</h2>
+    {% if appointments %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Slot</th><th>Host</th><th>Time</th><th>Venue</th><th>Status</th><th>Notification</th></tr>
+          </thead>
+          <tbody>
+            {% for item in appointments %}
+              <tr>
+                <td>#{{ item.appointment_id }}</td>
+                <td>#{{ item.slot_id }}</td>
+                <td>{{ item.host_name or item.mentor_name or '-' }}</td>
+                <td>{{ item.appointment_time }}</td>
+                <td>{{ item.venue or '-' }}</td>
+                <td><span class="status-pill status-{{ item.appointment_status }}">{{ item.appointment_status }}</span></td>
+                <td>{{ item.notification_status }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No records found.</p>
+    {% endif %}
+  </section>
+{% endblock %}

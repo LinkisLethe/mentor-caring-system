@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{# Boundary template for student information and interview history. #}
+
+{% block title %}Student Information{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>Student Information</h1>
+    <p>{{ student.student_id }}{% if student.name %} - {{ student.name }}{% endif %}</p>
+    <div class="action-row">
+      {% if back_url %}<a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back to Search Page') }}</a>{% endif %}
+      {% if records_url %}
+        <a class="button" href="{{ records_url }}">{{ records_label }}</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <dl class="student-profile-grid">
+      {% for key, label in labels %}
+        <div class="record-field">
+          <dt>{{ label }}</dt>
+          <dd>{{ student.get(key) or "-" }}</dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="section-title">
+      <div>
+        <h2>Interview Record</h2>
+        <p class="mini-note">Use the academic year selector to switch between current and historical information.</p>
+      </div>
+      {% if academic_year_options %}
+        <form method="get" class="filter-row compact-filter">
+          {% for key, value in back_query_items|default([]) %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+          {% endfor %}
+          <label>
+            Academic Year
+            <select name="academic_year" onchange="this.form.submit()">
+              <option value="all" {% if selected_academic_year == 'all' %}selected{% endif %}>All</option>
+              {% for year in academic_year_options %}
+                <option value="{{ year }}" {% if selected_academic_year == year %}selected{% endif %}>
+                  {{ (year|int - 1) ~ '-' ~ year if year and year|length == 4 else year }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if history_sections %}
+      <div class="record-grid">
+        {% for section in history_sections %}
+          <article class="record-card">
+            <div class="record-card-head">
+              <div>
+                <h3>{{ section.academic_year_display }}</h3>
+                <p class="mini-note">Group {{ section.group_code or '-' }} - Mentor {{ section.mentor_name or '-' }} - Major {{ section.major or '-' }}</p>
+              </div>
+              <span class="chip">{{ section.records|length }} record{{ '' if section.records|length == 1 else 's' }}</span>
+            </div>
+            {% if section.records %}
+              <div class="record-grid compact-record-grid">
+                {% for record in section.records %}
+                  <article class="record-card nested-record-card">
+                    <div class="record-card-head">
+                      <h3>Record ID #{{ record.record_id }}</h3>
+                      <span>{{ record.interview_datetime }}</span>
+                    </div>
+                    <dl class="record-fields">
+                      <div class="record-field"><dt>Mentor</dt><dd>{{ record.mentor_name or record.mentor_id }}</dd></div>
+                      <div class="record-field"><dt>Problem</dt><dd>{{ record.problem_statement }}</dd></div>
+                      <div class="record-field"><dt>Summary</dt><dd>{{ record.interview_summary }}</dd></div>
+                      <div class="record-field"><dt>Follow-up</dt><dd>{{ record.followup_actions }}</dd></div>
+                    </dl>
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty">No interview records found for this academic year. Group and mentor information is still shown above.</p>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">No academic-year history found for this student.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# Boundary template for user login. #}
+
+{% block title %}Log In{% endblock %}
+
+{% block content %}
+  <section class="login-panel">
+    <form class="form-card login-card" method="post">
+      <h1>Log in</h1>
+      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+      <label>
+        Account
+        <input name="account" id="account" required>
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" id="password" required>
+      </label>
+      <button type="submit">Log in</button>
+    </form>
+  </section>
+{% endblock %}

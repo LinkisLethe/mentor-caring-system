@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# Boundary template for generic successful action feedback. #}
+
+{% block title %}{{ title|default("Success") }}{% endblock %}
+
+{% block content %}
+  <section class="page-header hero-panel">
+    <h1>{{ title|default("Success") }}</h1>
+    <p>{{ message|default("The operation completed successfully.") }}</p>
+  </section>
+  <div class="action-row">
+    {% if back_url %}<a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back to Previous Page') }}</a>{% endif %}
+    {% if current_user %}<a class="button" href="{{ home_url|default(url_for('main.index')) }}">Home</a>{% endif %}
+  </div>
+{% endblock %}

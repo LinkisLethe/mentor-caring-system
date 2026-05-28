@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{# Boundary template for hosts to review appointment requests and set venue. #}
+
+{% block title %}Appointments{% endblock %}
+
+{% block content %}
+  <section class="page-header">
+    <h1>Deal with appointments</h1>
+    <p>Enter venues for requested appointments and review confirmed appointment details.</p>
+    {% if back_url %}<div class="action-row"><a class="button secondary" href="{{ back_url }}">{{ back_label|default('Back') }}</a></div>{% endif %}
+  </section>
+
+  {% if appointments %}
+    <div class="table-wrap"><table>
+      <thead>
+        <tr><th>ID</th><th>Student</th><th>Time</th><th>Venue</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for item in appointments %}
+          <tr>
+            <td>#{{ item.appointment_id }}</td>
+            <td>{{ item.student_name or item.student_id }}{% if item.student_name %} ({{ item.student_id }}){% endif %}</td>
+            <td>{{ item.appointment_time }}</td>
+            <td>{{ item.venue or '-' }}</td>
+            <td><span class="status-pill status-{{ item.appointment_status }}">{{ item.appointment_status }}</span></td>
+            <td>
+              {% if item.appointment_status == 'requested' %}
+                <form class="inline-grid" method="post" action="{{ url_for(venue_endpoint|default('mentor.set_appointment_venue'), appointment_id=item.appointment_id) }}">
+                  <input name="venue" placeholder="Venue" required>
+                  <button type="submit">Confirm</button>
+                </form>
+              {% else %}
+                Confirmed / no action needed
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <p class="empty">No appointments found.</p>
+  {% endif %}
+{% endblock %}
