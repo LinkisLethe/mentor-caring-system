@@ -76,6 +76,14 @@ from seed_demo_users import seed_bootstrap_demo_data
 
 
 VALID_EXCEL_ROOT = Path(ROOT) / "import_files"
+EXCEL_FIXTURES_AVAILABLE = all(
+    (VALID_EXCEL_ROOT / name).is_file()
+    for name in (
+        "organization_appendix_a_seed_valid.xlsx",
+        "allocation_appendix_b_fst_valid_2026.xlsx",
+        "coordinators_appendix_c_fst_valid.xlsx",
+    )
+)
 
 
 def _table_text_lines(table):
@@ -750,6 +758,7 @@ class BootstrapDemoSeedRuleTest(unittest.TestCase):
             {"origin": "logs", "student_id": "9000000091"},
         )
 
+    @unittest.skipUnless(EXCEL_FIXTURES_AVAILABLE, "private spreadsheet fixtures are not included")
     def test_import_flow_builds_demo_data_from_bootstrap_seed(self):
         seed_bootstrap_demo_data()
 
@@ -1226,6 +1235,7 @@ class BootstrapDemoSeedRuleTest(unittest.TestCase):
         self.assertIn("time 2026-06-01 21:00-21:30", notice.content)
         self.assertIn("venue: A-101", notice.content)
 
+    @unittest.skipUnless(EXCEL_FIXTURES_AVAILABLE, "private spreadsheet fixtures are not included")
     def test_reseed_returns_database_to_bootstrap_state(self):
         seed_bootstrap_demo_data()
         import_organization_structure(VALID_EXCEL_ROOT / "organization_appendix_a_seed_valid.xlsx")
@@ -1314,11 +1324,6 @@ class StudentEmailRuleTest(unittest.TestCase):
                 Student.extract_student_id_from_email("9000000091@student.example.edu"),
                 "9000000091",
             )
-            self.assertEqual(
-                Student.extract_student_id_from_email("9000000091@student.example.edu"),
-                "9000000091",
-            )
-
     def test_extract_student_id_rejects_invalid_email(self):
         app = Flask(__name__)
         app.config["STUDENT_EMAIL_DOMAIN"] = "xxmail.com"
@@ -1326,7 +1331,7 @@ class StudentEmailRuleTest(unittest.TestCase):
 
         with app.app_context():
             self.assertIsNone(Student.extract_student_id_from_email("abc@xxmail.com"))
-            self.assertIsNone(Student.extract_student_id_from_email("synthetic091@other.com"))
+            self.assertIsNone(Student.extract_student_id_from_email("invalid-id@other.com"))
             self.assertIsNone(Student.extract_student_id_from_email("9000000091@other.com", domain="xxmail.com"))
             self.assertIsNone(Student.extract_student_id_from_email(""))
 

@@ -2,6 +2,8 @@
 
 [Back to README](./README.md)
 
+This file preserves the detailed V2–V12 notes supplied with the final project folder. Private student identifiers, school email domains, and credential examples have been replaced with synthetic values for the public repository.
+
 This changelog keeps the old version history from README. The original record did not have a separate V10 section, so V10 is not added here.
 
 ## Recent V12 Maintenance
